@@ -1,125 +1,156 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mishra & Associates</title>
+
+<title>Mishra & Associates | WhatsApp Sender</title>
 
 <style>
 body {
-    font-family: Arial;
+    font-family: Arial, sans-serif;
     background: #f1f5f9;
+    margin: 0;
     padding: 15px;
 }
-h2 { color: #075e54; }
+
+.container {
+    max-width: 650px;
+    margin: auto;
+}
+
+h2 {
+    color: #075e54;
+    text-align: center;
+}
+
 .box {
     background: white;
     padding: 15px;
     margin: 10px 0;
-    border-radius: 10px;
+    border-radius: 9px;
+    box-shadow: 0 2px 5px #ddd;
 }
+
 button {
     padding: 12px;
     border: none;
     border-radius: 6px;
-    margin: 5px;
     color: white;
-    background: #075e54;
+    cursor: pointer;
+    margin: 4px;
 }
-.start { background: #25D366; }
-.skip { background: #e67e22; }
-.pause { background: #555; }
+
+.green { background: #25D366; }
+.dark { background: #075e54; }
+.orange { background: #e67e22; }
+.red { background: #c0392b; }
+.gray { background: #555; }
+
+input[type="text"] {
+    width: 95%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.client {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.client-info {
+    flex: 1;
+}
+
+.small {
+    color: #777;
+    font-size: 13px;
+}
+
+.status {
+    background: #e0f2f1;
+    padding: 12px;
+    border-radius: 8px;
+    margin: 12px 0;
+}
 </style>
 </head>
 
 <body>
 
+<div class="container">
+
 <h2>MISHRA & ASSOCIATES</h2>
-<h3>GST WhatsApp Reminder</h3>
+<h3>GST WhatsApp Reminder System</h3>
+
+<div class="box">
+    <b>Google Sheets Connection</b>
+    <p id="loading">Loading Client Data...</p>
+    <button class="dark" onclick="loadClients()">REFRESH DATA</button>
+</div>
+
+<div class="box">
+    <b>Client Summary</b>
+    <p id="summary">Total Clients: 0</p>
+    <input type="text" id="search"
+    placeholder="Search Firm / Name / Mobile..."
+    oninput="showClients()">
+    <br><br>
+    <button class="dark" onclick="selectAll(true)">SELECT ALL</button>
+    <button class="gray" onclick="selectAll(false)">DESELECT ALL</button>
+</div>
 
 <div id="clients"></div>
 
-<hr>
+<div class="box">
 
-<h3 id="status">Ready to Start</h3>
+    <div class="status" id="status">
+        Ready to Start
+    </div>
 
-<button class="start" onclick="startSending()">START SENDING</button>
-<button onclick="nextClient()">SENT & NEXT</button>
-<button class="skip" onclick="nextClient()">SKIP</button>
-<button class="pause" onclick="pauseSending()">PAUSE</button>
+    <button class="green" onclick="startSending()">
+        START SENDING
+    </button>
+
+    <button class="dark" onclick="nextClient(true)">
+        SENT & NEXT
+    </button>
+
+    <button class="orange" onclick="nextClient(false)">
+        SKIP
+    </button>
+
+    <button class="red" onclick="pauseSending()">
+        PAUSE
+    </button>
+
+</div>
+
+</div>
 
 <script>
 
-const clients = [
-{name:"Manu Mishra", mobile:"917417859956"},
-{name:"Rajesh Kumar", mobile:"919761493950"},
-{name:"Mohit Gupta", mobile:"918273523011"},
-{name:"Rohit Verma", mobile:"910"},
-{name:"Suresh Jain", mobile:"91909"}
-];
+// GOOGLE SHEET SETTINGS
 
+const SHEET_ID =
+"1EecimoT6gV9rH7LgUvpnyVhiFwSIm1dWGz46m-DEb10";
+
+const SHEET_NAME = "Sheet1";
+
+let clients = [];
+let queue = [];
 let current = 0;
 let active = false;
 
-const message = name =>
-`Hi ${name}, ***  *REMINDER NOTICE   ***
+// MESSAGE TEMPLATE
 
-Please Share details of Sale and Purchase for the month OCT 2026 to file GST return on time without and delay filling Late fee
-.
-.
-.
-OCT 2026 महीने के लिए बिक्री और खरीद का विवरण साझा करें ताकि समय पर जीएसटी रिटर्न दाखिल किया जा सके और विलंब शुल्क से बचा जा सके।`;
+function makeMessage(client) {
+    return `Hi ${client.name} (${client.firm}), 
 
-function showClients() {
-    document.getElementById("clients").innerHTML =
-    clients.map((c,i)=>`
-    <div class="box">
-    <b>${i+1}. ${c.name}</b><br>
-    ${c.mobile}
-    </div>
-    `).join("");
-}
+I am Manu Mishra. Please share your sales and purchase details to file GST.
 
-function openWhatsApp() {
-    if(current >= clients.length) {
-        document.getElementById("status").innerText =
-        "All clients completed!";
-        active = false;
-        return;
-    }
-
-    let c = clients[current];
-
-    document.getElementById("status").innerText =
-    "Opening: " + c.name;
-
-    let url = "https://wa.me/" + c.mobile +
-    "?text=" + encodeURIComponent(message(c.name));
-
-    window.open(url, "_blank");
-}
-
-function startSending() {
-    if(current >= clients.length) current = 0;
-    active = true;
-    openWhatsApp();
-}
-
-function nextClient() {
-    if(!active) return;
-
-    current++;
-    openWhatsApp();
-}
-
-function pauseSending() {
-    active = false;
-    document.getElementById("status").innerText =
-    "Sending Paused";
-}
-
-showClients();
-
-</script>
-</body>
-</html>
-```
+Thanks & Regards
+Manu Mishra
+MISH
