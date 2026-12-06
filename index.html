@@ -60,7 +60,7 @@ button:hover {
 .red { background: #c0392b; }
 .gray { background: #555; }
 
-input[type="text"], textarea {
+input[type="text"], textarea, input[type="file"] {
     width: 100%;
     box-sizing: border-box;
     padding: 10px;
@@ -128,8 +128,11 @@ textarea {
 <div class="box">
     <b>Google Sheets Connection</b>
     <p id="loading">Loading Client Data...</p>
-    <button class="dark" onclick="loadClients()">REFRESH DATA</button>
+    <button class="dark" onclick="loadClients()">REFRESH GOOGLE SHEET</button>
     <button class="gray" onclick="resetDoneStatus()">RESET ALL DONE STATUS</button>
+    <br><br>
+    <b>Ya CSV File Upload Karein (Optional):</b>
+    <input type="file" id="csvFile" accept=".csv" onchange="loadCSV(event)">
 </div>
 
 <div class="box">
@@ -194,6 +197,37 @@ let queue = [];
 let current = 0;
 let active = false;
 
+function formatPhone(rawMobile) {
+    let number = String(rawMobile || "").replace(/\D/g, "");
+    if (number.length === 10) {
+        number = "91" + number;
+    }
+    return number;
+}
+
+function normalizeClients(rawList) {
+    return rawList
+        .map((item, index) => {
+            const firm = String(item.firm || "").trim();
+            const name = String(item.name || "").trim();
+            const mobile = formatPhone(item.mobile);
+
+            // Agar name blank hai toh firm ya default label dikhayein
+            const displayName = name || firm || `Client ${index + 1}`;
+
+            return {
+                id: index,
+                firm: firm || "No Firm Name",
+                name: displayName,
+                mobile: mobile,
+                selected: true,
+                done: false
+            };
+        })
+        // Sirf wahi rows skip karein jo bilkul hi khali hain
+        .filter(c => c.name || c.mobile.length >= 10);
+}
+
 // BUILD PERSONALIZED MESSAGE
 function makeMessage(client) {
     const template = document.getElementById("msgTemplate").value;
@@ -205,7 +239,7 @@ function makeMessage(client) {
 // LOAD GOOGLE SHEETS
 function loadClients() {
 
-    document.getElementById("loading").innerText = "Loading...";
+    document.getElementById("loading").innerText = "Loading all rows from Google Sheet...";
 
     const old = document.getElementById("sheetScript");
     if (old) old.remove();
@@ -216,35 +250,24 @@ function loadClients() {
                 throw new Error("Google Sheet Error");
             }
 
-            const rows = response.table.rows;
+            const rows = response.table.rows || [];
 
-            clients = rows.map((row, index) => {
-                const cells = row.c;
-
-                const firm = cells[0]?.v ?? "";
-                const name = cells[1]?.v ?? "";
-                const mobile = cells[2]?.v ?? "";
-
-                let number = String(mobile).replace(/\D/g, "");
-                if (number.length === 10) {
-                    number = "91" + number;
-                }
-
+            const parsed = rows.map((row) => {
+                const cells = row.c || [];
                 return {
-                    id: index,
-                    firm: String(firm).trim(),
-                    name: String(name).trim(),
-                    mobile: number,
-                    selected: true,
-                    done: false
+                    firm: cells[0]?.v ?? cells[0]?.f ?? "",
+                    name: cells[1]?.v ?? cells[1]?.f ?? "",
+                    mobile: cells[2]?.v ?? cells[2]?.f ?? ""
                 };
-            }).filter(c => c.name && c.mobile.length >= 11);
+            });
 
+            clients = normalizeClients(parsed);
             queue = [];
             current = 0;
             active = false;
 
-            document.getElementById("loading").innerText = "Connected Successfully!";
+            document.getElementById("loading").innerText =
+                `Connected Successfully! ${clients.length} rows loaded.`;
             showClients();
 
         } catch (e) {
@@ -268,6 +291,38 @@ function loadClients() {
     };
 
     document.body.appendChild(script);
+}
+
+// LOAD CSV FILE IF USER UPLOADS ONE
+function loadCSV(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+        const parsed = lines.map((line, idx) => {
+            const cols = line.split(",").map(col => col.replace(/^"|"$/g, "").trim());
+            // Pehli row agar header hai (jaise "Firm, Name, Mobile") toh skip kar sakte hain
+            if (idx === 0 && /firm/i.test(cols[0]) && /mobile|phone|number/i.test(cols[2] || "")) {
+                return null;
+            }
+            return {
+                firm: cols[0] || "",
+                name: cols[1] || "",
+                mobile: cols[2] || ""
+            };
+        }).filter(Boolean);
+
+        clients = normalizeClients(parsed);
+        queue = [];
+        current = 0;
+        active = false;
+        document.getElementById("loading").innerText =
+            `CSV Loaded! ${clients.length} contacts found.`;
+        showClients();
+    };
+    reader.readAsText(file);
 }
 
 // SHOW CLIENTS
@@ -303,14 +358,14 @@ function showClients() {
         info.className = "client-info";
 
         const firm = document.createElement("b");
-        firm.textContent = c.firm || "No Firm Name";
+        firm.textContent = c.firm;
 
         const name = document.createElement("div");
         name.textContent = c.name;
 
         const mobile = document.createElement("div");
         mobile.className = "small";
-        mobile.textContent = c.mobile;
+        mobile.textContent = c.mobile || "No Mobile Number";
 
         const badge = document.createElement("span");
         badge.className = c.done ? "badge-done" : "badge-pending";
@@ -352,11 +407,11 @@ function resetDoneStatus() {
     showClients();
 }
 
-// START SENDING (OPENS FIRST SELECTED CLIENT CHAT WITH MESSAGE READY)
+// START SENDING
 function startSending() {
 
     if (!clients.length) {
-        alert("Please load Google Sheet data first.");
+        alert("Please load Google Sheet data or CSV first.");
         return;
     }
 
@@ -365,7 +420,6 @@ function startSending() {
         return;
     }
 
-    // Sirf un clients ko queue mein rakhein jo selected hain aur abhi done nahi hue
     queue = clients.filter(c => c.selected && !c.done);
     current = 0;
 
@@ -391,6 +445,13 @@ function openCurrentClient() {
 
     const c = queue[current];
 
+    if (!c.mobile) {
+        alert(`${c.name} ka mobile number nahi mila. Skip kar rahe hain.`);
+        current++;
+        openCurrentClient();
+        return;
+    }
+
     document.getElementById("status").innerText =
         `Client ${current + 1} of ${queue.length}: ${c.name} (${c.mobile}) — Chat opened, send manually and click DONE & NEXT CLIENT`;
 
@@ -398,7 +459,6 @@ function openCurrentClient() {
         "https://wa.me/" + c.mobile +
         "?text=" + encodeURIComponent(makeMessage(c));
 
-    // Fixed tab name ("whatsapp_sender_tab") taaki har baar naya tab na khule
     window.open(url, "whatsapp_sender_tab");
 }
 
