@@ -1,0 +1,74 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mishra & Associates</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f2f2f2;
+            padding: 15px;
+        }
+        .box {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+        }
+        button {
+            background: #25D366;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>MISHRA & ASSOCIATES</h2>
+<h3>GST WhatsApp Reminder</h3>
+
+<div id="clients"></div>
+
+<script>
+const clients = [
+    {name:"Umesh Verma", mobile:"9189230227960"},
+    {name:"Dushyant Singh", mobile:"917055782238"},
+    {name:"Mohit Gupta", mobile:"919897000000"},
+    {name:"Rohit Verma", mobile:"919812345678"},
+    {name:"Suresh Jain", mobile:"919876543219"}
+];
+
+const message = name =>
+    `Hi ${name}, ***  *REMINDER NOTICE   ***
+
+Please Share details of Sale and Purchase for the month OCT 2026 to file GST return on time without and delay filling Late fee
+.
+.
+.
+OCT 2026 महीने के लिए बिक्री और खरीद का विवरण साझा करें ताकि समय पर जीएसटी रिटर्न दाखिल किया जा सके और विलंब शुल्क से बचा जा सके।.`;
+
+clients.forEach(client => {
+    document.getElementById("clients").innerHTML += `
+        <div class="box">
+            <b>${client.name}</b><br><br>
+            ${client.mobile}<br><br>
+            <button onclick="send('${client.mobile}','${client.name}')">
+                WhatsApp
+            </button>
+        </div>
+    `;
+});
+
+function send(mobile, name) {
+    let url = "https://wa.me/" + mobile +
+    "?text=" + encodeURIComponent(message(name));
+    window.open(url, "_blank");
+}
+</script>
+
+</body>
+</html>
+```
