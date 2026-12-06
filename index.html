@@ -1,30 +1,36 @@
-```html
 <!DOCTYPE html>
 <html>
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Mishra & Associates</title>
-    <style>
-        body {
-            font-family: Arial;
-            background: #f2f2f2;
-            padding: 15px;
-        }
-        .box {
-            background: white;
-            padding: 15px;
-            margin: 10px 0;
-            border-radius: 8px;
-        }
-        button {
-            background: #25D366;
-            color: white;
-            border: none;
-            padding: 10px 15px;
-            border-radius: 5px;
-        }
-    </style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mishra & Associates</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #f1f5f9;
+    padding: 15px;
+}
+h2 { color: #075e54; }
+.box {
+    background: white;
+    padding: 15px;
+    margin: 10px 0;
+    border-radius: 10px;
+}
+button {
+    padding: 12px;
+    border: none;
+    border-radius: 6px;
+    margin: 5px;
+    color: white;
+    background: #075e54;
+}
+.start { background: #25D366; }
+.skip { background: #e67e22; }
+.pause { background: #555; }
+</style>
 </head>
+
 <body>
 
 <h2>MISHRA & ASSOCIATES</h2>
@@ -32,43 +38,88 @@
 
 <div id="clients"></div>
 
+<hr>
+
+<h3 id="status">Ready to Start</h3>
+
+<button class="start" onclick="startSending()">START SENDING</button>
+<button onclick="nextClient()">SENT & NEXT</button>
+<button class="skip" onclick="nextClient()">SKIP</button>
+<button class="pause" onclick="pauseSending()">PAUSE</button>
+
 <script>
+
 const clients = [
-    {name:"Umesh Verma", mobile:"9189230227960"},
-    {name:"Dushyant Singh", mobile:"917055782238"},
-    {name:"Mohit Gupta", mobile:"919897000000"},
-    {name:"Rohit Verma", mobile:"919812345678"},
-    {name:"Suresh Jain", mobile:"919876543219"}
+{name:"Manu Mishra", mobile:"917417859956"},
+{name:"Rajesh Kumar", mobile:"919761493950"},
+{name:"Mohit Gupta", mobile:"918273523011"},
+{name:"Rohit Verma", mobile:"910"},
+{name:"Suresh Jain", mobile:"91909"}
 ];
 
+let current = 0;
+let active = false;
+
 const message = name =>
-    `Hi ${name}, ***  *REMINDER NOTICE   ***
+`Hi ${name}, ***  *REMINDER NOTICE   ***
 
 Please Share details of Sale and Purchase for the month OCT 2026 to file GST return on time without and delay filling Late fee
 .
 .
 .
-OCT 2026 महीने के लिए बिक्री और खरीद का विवरण साझा करें ताकि समय पर जीएसटी रिटर्न दाखिल किया जा सके और विलंब शुल्क से बचा जा सके।.`;
+OCT 2026 महीने के लिए बिक्री और खरीद का विवरण साझा करें ताकि समय पर जीएसटी रिटर्न दाखिल किया जा सके और विलंब शुल्क से बचा जा सके।`;
 
-clients.forEach(client => {
-    document.getElementById("clients").innerHTML += `
-        <div class="box">
-            <b>${client.name}</b><br><br>
-            ${client.mobile}<br><br>
-            <button onclick="send('${client.mobile}','${client.name}')">
-                WhatsApp
-            </button>
-        </div>
-    `;
-});
+function showClients() {
+    document.getElementById("clients").innerHTML =
+    clients.map((c,i)=>`
+    <div class="box">
+    <b>${i+1}. ${c.name}</b><br>
+    ${c.mobile}
+    </div>
+    `).join("");
+}
 
-function send(mobile, name) {
-    let url = "https://wa.me/" + mobile +
-    "?text=" + encodeURIComponent(message(name));
+function openWhatsApp() {
+    if(current >= clients.length) {
+        document.getElementById("status").innerText =
+        "All clients completed!";
+        active = false;
+        return;
+    }
+
+    let c = clients[current];
+
+    document.getElementById("status").innerText =
+    "Opening: " + c.name;
+
+    let url = "https://wa.me/" + c.mobile +
+    "?text=" + encodeURIComponent(message(c.name));
+
     window.open(url, "_blank");
 }
-</script>
 
+function startSending() {
+    if(current >= clients.length) current = 0;
+    active = true;
+    openWhatsApp();
+}
+
+function nextClient() {
+    if(!active) return;
+
+    current++;
+    openWhatsApp();
+}
+
+function pauseSending() {
+    active = false;
+    document.getElementById("status").innerText =
+    "Sending Paused";
+}
+
+showClients();
+
+</script>
 </body>
 </html>
 ```
