@@ -153,4 +153,252 @@ I am Manu Mishra. Please share your sales and purchase details to file GST.
 
 Thanks & Regards
 Manu Mishra
-MISH
+MISHRA & ASSOCIATES`;
+}
+
+// LOAD GOOGLE SHEETS
+
+function loadClients() {
+
+    document.getElementById("loading").innerText =
+    "Loading...";
+
+    const old = document.getElementById("sheetScript");
+    if(old) old.remove();
+
+    window.handleSheetData = function(response) {
+
+        try {
+
+            if(response.status === "error") {
+                throw new Error("Google Sheet Error");
+            }
+
+            const rows = response.table.rows;
+
+            clients = rows.map((row, index) => {
+
+                const cells = row.c;
+
+                const firm = cells[0]?.v ?? "";
+                const name = cells[1]?.v ?? "";
+                const mobile = cells[2]?.v ?? "";
+
+                let number = String(mobile).replace(/\D/g,"");
+
+                if(number.length === 10) {
+                    number = "91" + number;
+                }
+
+                return {
+                    id: index,
+                    firm: String(firm).trim(),
+                    name: String(name).trim(),
+                    mobile: number,
+                    selected: true
+                };
+
+            }).filter(c =>
+                c.name && c.mobile.length >= 11
+            );
+
+            queue = [];
+            current = 0;
+            active = false;
+
+            document.getElementById("loading").innerText =
+            "Connected Successfully!";
+
+            showClients();
+
+        } catch(e) {
+
+            document.getElementById("loading").innerText =
+            "Error: " + e.message;
+
+        }
+    };
+
+    const url =
+    "https://docs.google.com/spreadsheets/d/" +
+    SHEET_ID +
+    "/gviz/tq?tqx=out:json;responseHandler:handleSheetData&sheet=" +
+    encodeURIComponent(SHEET_NAME);
+
+    const script = document.createElement("script");
+
+    script.id = "sheetScript";
+    script.src = url;
+
+    script.onerror = function() {
+        document.getElementById("loading").innerText =
+        "Connection Failed. Check Sheet Permission / Sheet Name.";
+    };
+
+    document.body.appendChild(script);
+}
+
+// SHOW CLIENTS
+
+function showClients() {
+
+    const search = document.getElementById("search")
+    .value.toLowerCase();
+
+    const list = document.getElementById("clients");
+
+    list.innerHTML = "";
+
+    clients.forEach((c, i) => {
+
+        if(!(
+            c.name.toLowerCase().includes(search) ||
+            c.firm.toLowerCase().includes(search) ||
+            c.mobile.includes(search)
+        )) return;
+
+        const div = document.createElement("div");
+        div.className = "box";
+
+        const label = document.createElement("label");
+        label.className = "client";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = c.selected;
+
+        checkbox.onchange = () => {
+            c.selected = checkbox.checked;
+        };
+
+        const info = document.createElement("div");
+        info.className = "client-info";
+
+        const firm = document.createElement("b");
+        firm.textContent = c.firm;
+
+        const name = document.createElement("div");
+        name.textContent = c.name;
+
+        const mobile = document.createElement("div");
+        mobile.className = "small";
+        mobile.textContent = c.mobile;
+
+        info.append(firm, name, mobile);
+        label.append(checkbox, info);
+        div.append(label);
+
+        list.append(div);
+
+    });
+
+    document.getElementById("summary").innerText =
+    "Total Clients: " + clients.length +
+    " | Selected: " +
+    clients.filter(c => c.selected).length;
+}
+
+// SELECT ALL
+
+function selectAll(value) {
+
+    clients.forEach(c => c.selected = value);
+    showClients();
+
+}
+
+// START
+
+function startSending() {
+
+    if(!clients.length) {
+        alert("Please load Google Sheet data first.");
+        return;
+    }
+
+    if(active) return;
+
+    if(queue.length === 0 || current >= queue.length) {
+
+        queue = clients.filter(c => c.selected);
+        current = 0;
+
+    }
+
+    if(!queue.length) {
+        alert("Please select clients.");
+        return;
+    }
+
+    active = true;
+    openWhatsApp();
+
+}
+
+// OPEN WHATSAPP
+
+function openWhatsApp() {
+
+    if(current >= queue.length) {
+
+        active = false;
+
+        document.getElementById("status").innerText =
+        "All Selected Clients Completed!";
+
+        return;
+    }
+
+    const c = queue[current];
+
+    document.getElementById("status").innerText =
+    "Client " + (current + 1) + " of " + queue.length +
+    " : " + c.name;
+
+    const url =
+    "https://wa.me/" + c.mobile +
+    "?text=" + encodeURIComponent(makeMessage(c));
+
+    window.open(url, "_blank");
+
+}
+
+// NEXT CLIENT
+
+function nextClient(sent) {
+
+    if(!active) {
+        alert("Please START SENDING first.");
+        return;
+    }
+
+    const c = queue[current];
+
+    if(sent && c) {
+        c.selected = false;
+    }
+
+    current++;
+
+    openWhatsApp();
+}
+
+// PAUSE
+
+function pauseSending() {
+
+    active = false;
+
+    document.getElementById("status").innerText =
+    "Paused at Client " + (current + 1);
+
+}
+
+// INITIAL LOAD
+
+loadClients();
+
+</script>
+
+</body>
+</html>
